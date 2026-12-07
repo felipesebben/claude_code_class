@@ -1,0 +1,21 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Purpose
+
+This repo is a personal learning workspace for exploring Claude and Claude Code. The user is following Jornada de Dados's **Trilha Claude Code** learning path: https://suajornadadedados.curseduca.pro/m/lessons/trilha-claudecode (behind a login, so it probably can't be fetched; searching the web for public material about it is fine).
+
+## Layout
+
+There's one top-level folder per course section, named in Portuguese (kebab-case, no accents) to match the course:
+
+- `modulo-01` … `modulo-04`: the lesson modules. They cover first steps, the dev workflow, advanced features and spec-driven development.
+- `projeto-01` … `projeto-04`: the hands-on projects. They are a full website, data engineering/analysis, a CRM system and a WhatsApp AI agent. Each one is meant to grow into its own self-contained app with its own commands.
+- `complemento-projetos-do-zero`: the bonus material on building projects from scratch.
+
+## Working in this repo
+
+- There is no application code, build, lint or test setup yet. Expect the contents to grow lesson by lesson as exercises, experiments and notes. Once real code shows up, add its commands and structure here.
+- When a lesson exercise needs it, prefer explaining *why* Claude Code behaves a certain way (features, settings, hooks, skills, MCP, subagents) over just doing the task, since learning is the goal.
+- Environment: Windows 11. PowerShell is the primary shell, and Git Bash is also available. The folder is not a git repository yet.
