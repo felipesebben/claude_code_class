@@ -1,165 +1,270 @@
-/**
- * Simple calculator (Módulo 1 — Aula 3: Fundamentos), JavaScript version.
- *
- * Open index.html in a browser to use it. The math part also runs in Node:
- *   node -e "console.log(require('./main.js').evaluate('2+3*4'))"
- */
+"use strict";
 
-// ---------------------------------------------------------------------------
-// Math engine
-//
-// Expressions are parsed by hand instead of using eval() or new Function(),
-// so only arithmetic is accepted: anything else is an error, never run as code.
-// ---------------------------------------------------------------------------
+// ---------- Game logic (pure: no DOM, testable in Node) ----------
 
-/** Split "12.5×(3-1)" into tokens: ["12.5", "*", "(", "3", "-", "1", ")"]. */
-function tokenize(expression) {
-  const text = expression.replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "");
-  const tokens = text.match(/\d+\.?\d*|\.\d+|[-+*/%^()]|./g) || [];
-  for (const token of tokens) {
-    if (!/^(\d+\.?\d*|\.\d+|[-+*/%^()])$/.test(token)) {
-      throw new SyntaxError(`Invalid character: ${token}`);
-    }
-  }
-  return tokens;
+const DIRECTIONS = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+const OPPOSITE = { up: "down", down: "up", left: "right", right: "left" };
+const MAX_QUEUED_TURNS = 2;
+
+function createGame(cols = 20, rows = 20, rng = Math.random) {
+  const midX = Math.floor(cols / 2);
+  const midY = Math.floor(rows / 2);
+  const state = {
+    cols,
+    rows,
+    snake: [
+      { x: midX, y: midY },
+      { x: midX - 1, y: midY },
+      { x: midX - 2, y: midY },
+    ],
+    dir: "right",
+    queue: [],
+    food: null,
+    score: 0,
+    over: false,
+    won: false,
+  };
+  placeFood(state, rng);
+  return state;
 }
 
-/**
- * Recursive-descent parser. Each function handles one precedence level,
- * from lowest to highest, mirroring Python's rules:
- *
- *   expression := term (("+" | "-") term)*
- *   term       := unary (("*" | "/" | "%") unary)*
- *   unary      := ("+" | "-") unary | power
- *   power      := primary ("^" unary)?          (right-associative: 2^3^2 = 2^9)
- *   primary    := number | "(" expression ")"
- */
-function evaluate(expression) {
-  const tokens = tokenize(expression);
-  let pos = 0;
-
-  const peek = () => tokens[pos];
-  const next = () => tokens[pos++];
-
-  function parseExpression() {
-    let value = parseTerm();
-    while (peek() === "+" || peek() === "-") {
-      value = next() === "+" ? value + parseTerm() : value - parseTerm();
-    }
-    return value;
-  }
-
-  function parseTerm() {
-    let value = parseUnary();
-    while (peek() === "*" || peek() === "/" || peek() === "%") {
-      const op = next();
-      const right = parseUnary();
-      if ((op === "/" || op === "%") && right === 0) {
-        throw new RangeError("Division by zero");
-      }
-      if (op === "*") value *= right;
-      else if (op === "/") value /= right;
-      else value = ((value % right) + right) % right; // Python-style modulo: -7 % 3 = 2
-    }
-    return value;
-  }
-
-  function parseUnary() {
-    if (peek() === "+") { next(); return parseUnary(); }
-    if (peek() === "-") { next(); return -parseUnary(); }
-    return parsePower();
-  }
-
-  function parsePower() {
-    const base = parsePrimary();
-    if (peek() === "^") {
-      next();
-      return base ** parseUnary();
-    }
-    return base;
-  }
-
-  function parsePrimary() {
-    const token = next();
-    if (token === "(") {
-      const value = parseExpression();
-      if (next() !== ")") throw new SyntaxError("Missing )");
-      return value;
-    }
-    if (token !== undefined && /^[\d.]/.test(token)) return parseFloat(token);
-    throw new SyntaxError("Invalid expression");
-  }
-
-  const result = parseExpression();
-  if (pos < tokens.length) throw new SyntaxError("Unexpected input");
-  if (!Number.isFinite(result)) throw new RangeError("Result too large");
-  return result;
+// Queue a turn. Turns are compared against the last queued direction, so a
+// quick "up, left" while moving right works, but a 180° reversal never does.
+function changeDirection(state, dir) {
+  if (!DIRECTIONS[dir] || state.over) return false;
+  const last = state.queue.length ? state.queue[state.queue.length - 1] : state.dir;
+  if (dir === last || dir === OPPOSITE[last]) return false;
+  if (state.queue.length >= MAX_QUEUED_TURNS) return false;
+  state.queue.push(dir);
+  return true;
 }
 
-/** Trim floating-point noise: 0.1 + 0.2 shows "0.3", not "0.30000000000000004". */
-function formatResult(value) {
-  return String(Number(value.toPrecision(10)));
+function placeFood(state, rng = Math.random) {
+  const taken = new Set(state.snake.map((p) => p.x + "," + p.y));
+  const free = [];
+  for (let y = 0; y < state.rows; y++) {
+    for (let x = 0; x < state.cols; x++) {
+      if (!taken.has(x + "," + y)) free.push({ x, y });
+    }
+  }
+  if (free.length === 0) {
+    state.food = null;
+    state.over = true;
+    state.won = true;
+    return null;
+  }
+  state.food = free[Math.floor(rng() * free.length)];
+  return state.food;
 }
 
-// ---------------------------------------------------------------------------
-// User interface (only runs in a browser)
-// ---------------------------------------------------------------------------
+// Advance one tick. Returns "move", "eat" or "dead".
+function step(state, rng = Math.random) {
+  if (state.over) return "dead";
+  if (state.queue.length) state.dir = state.queue.shift();
 
-const BUTTONS = [
-  ["C", "(", ")", "÷"],
-  ["7", "8", "9", "×"],
-  ["4", "5", "6", "-"],
-  ["1", "2", "3", "+"],
-  ["0", ".", "⌫", "="],
-];
+  const d = DIRECTIONS[state.dir];
+  const head = { x: state.snake[0].x + d.x, y: state.snake[0].y + d.y };
+  const eats = state.food !== null && head.x === state.food.x && head.y === state.food.y;
+
+  const hitsWall = head.x < 0 || head.y < 0 || head.x >= state.cols || head.y >= state.rows;
+  // The tail moves away this tick unless we grow, so it is not an obstacle.
+  const body = eats ? state.snake : state.snake.slice(0, -1);
+  const hitsSelf = body.some((p) => p.x === head.x && p.y === head.y);
+  if (hitsWall || hitsSelf) {
+    state.over = true;
+    return "dead";
+  }
+
+  state.snake.unshift(head);
+  if (eats) {
+    state.score += 1;
+    placeFood(state, rng);
+    return "eat";
+  }
+  state.snake.pop();
+  return "move";
+}
+
+// Milliseconds per tick: a little faster with every food, with a floor.
+function tickInterval(score) {
+  return Math.max(60, 140 - score * 4);
+}
+
+// ---------- Browser UI ----------
 
 function setupUI() {
-  const display = document.getElementById("display");
-  const keypad = document.getElementById("keypad");
+  const canvas = document.getElementById("board");
+  const ctx = canvas.getContext("2d");
+  const scoreEl = document.getElementById("score");
+  const bestEl = document.getElementById("best");
+  const overlay = document.getElementById("overlay");
+  const overlayTitle = document.getElementById("overlay-title");
+  const overlayText = document.getElementById("overlay-text");
+  const playBtn = document.getElementById("play");
+  const themeBtn = document.getElementById("theme");
 
-  function onPress(key) {
-    let text = display.value === "Erro" ? "" : display.value;
+  const storage = {
+    get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+    set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } },
+  };
 
-    if (key === "C") {
-      display.value = "";
-    } else if (key === "⌫") {
-      display.value = text.slice(0, -1);
-    } else if (key === "=") {
-      if (!text.trim()) return;
-      try {
-        display.value = formatResult(evaluate(text));
-      } catch {
-        display.value = "Erro";
-      }
-    } else {
-      display.value = text + key;
-    }
-    display.focus();
+  let game = createGame();
+  let status = "ready"; // ready | running | paused | over
+  let best = Number(storage.get("snake-best")) || 0;
+  let lastTick = 0;
+  bestEl.textContent = best;
+
+  // --- theme ---
+  function applyTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    themeBtn.textContent = theme === "light" ? "🌙" : "☀️";
+    themeBtn.title = theme === "light" ? "Tema escuro" : "Tema claro";
+    draw();
+  }
+  function toggleTheme() {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    storage.set("snake-theme", next);
+    applyTheme(next);
   }
 
-  for (const row of BUTTONS) {
-    for (const label of row) {
-      const button = document.createElement("button");
-      button.textContent = label;
-      button.className = label === "=" ? "equals" : /[\d.]/.test(label) ? "digit" : "operator";
-      button.addEventListener("click", () => onPress(label));
-      keypad.appendChild(button);
+  // --- drawing (colors come from the CSS variables, so themes apply) ---
+  function draw() {
+    const css = getComputedStyle(document.documentElement);
+    const color = (name) => css.getPropertyValue(name).trim();
+    const cell = canvas.width / game.cols;
+
+    ctx.fillStyle = color("--board");
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.strokeStyle = color("--grid");
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let i = 1; i < game.cols; i++) {
+      ctx.moveTo(i * cell + 0.5, 0);
+      ctx.lineTo(i * cell + 0.5, canvas.height);
+      ctx.moveTo(0, i * cell + 0.5);
+      ctx.lineTo(canvas.width, i * cell + 0.5);
     }
+    ctx.stroke();
+
+    if (game.food) {
+      const gx = game.food.x * cell;
+      const gy = game.food.y * cell;
+      const grad = ctx.createLinearGradient(gx, gy, gx + cell, gy);
+      grad.addColorStop(0, color("--gold-start"));
+      grad.addColorStop(1, color("--gold-end"));
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(gx + cell / 2, gy + cell / 2, cell * 0.38, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    game.snake.forEach((p, i) => {
+      ctx.fillStyle = i === 0 ? color("--snake-head") : color("--blue");
+      const pad = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(p.x * cell + pad, p.y * cell + pad, cell - pad * 2, cell - pad * 2, 4);
+      ctx.fill();
+    });
   }
 
-  // Keyboard shortcuts: Enter calculates, Escape clears.
-  display.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") { event.preventDefault(); onPress("="); }
-    if (event.key === "Escape") { event.preventDefault(); onPress("C"); }
+  function showOverlay(title, text, button) {
+    overlayTitle.textContent = title;
+    overlayText.textContent = text;
+    playBtn.textContent = button;
+    overlay.hidden = false;
+  }
+
+  function start() {
+    if (status === "over" || status === "ready") {
+      game = createGame();
+      scoreEl.textContent = "0";
+    }
+    status = "running";
+    overlay.hidden = true;
+    lastTick = performance.now();
+    draw();
+  }
+
+  function pause() {
+    if (status !== "running") return;
+    status = "paused";
+    showOverlay("Pausado", "Pressione Espaço para continuar.", "Continuar");
+  }
+
+  function restart() {
+    status = "ready";
+    start();
+  }
+
+  function endGame() {
+    status = "over";
+    if (game.score > best) {
+      best = game.score;
+      bestEl.textContent = best;
+      storage.set("snake-best", String(best));
+    }
+    const title = game.won ? "Você venceu!" : "Fim de jogo";
+    showOverlay(title, `Pontuação: ${game.score}`, "Jogar de novo");
+  }
+
+  function loop(now) {
+    if (status === "running" && now - lastTick >= tickInterval(game.score)) {
+      lastTick = now;
+      const result = step(game);
+      scoreEl.textContent = game.score;
+      draw();
+      if (result === "dead" || game.over) endGame();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  function turn(dir) {
+    if (status === "ready" || status === "over") start();
+    if (status === "paused") start();
+    changeDirection(game, dir);
+  }
+
+  const KEYS = {
+    ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+    w: "up", s: "down", a: "left", d: "right",
+  };
+
+  document.addEventListener("keydown", (e) => {
+    const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    if (KEYS[key]) {
+      e.preventDefault();
+      turn(KEYS[key]);
+    } else if (key === " ") {
+      e.preventDefault();
+      if (status === "running") pause();
+      else start();
+    } else if (key === "r") {
+      restart();
+    } else if (key === "t") {
+      toggleTheme();
+    }
   });
-  display.focus();
+
+  playBtn.addEventListener("click", start);
+  themeBtn.addEventListener("click", toggleTheme);
+  document.querySelectorAll(".pad button").forEach((btn) => {
+    btn.addEventListener("click", () => turn(btn.dataset.dir));
+  });
+
+  applyTheme(document.documentElement.dataset.theme === "light" ? "light" : "dark");
+  requestAnimationFrame(loop);
 }
 
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", setupUI);
 }
 
-// Let Node import the math functions for testing.
 if (typeof module !== "undefined") {
-  module.exports = { evaluate, formatResult, tokenize };
+  module.exports = { createGame, changeDirection, placeFood, step, tickInterval };
 }
