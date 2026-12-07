@@ -20,7 +20,7 @@ BINARY_OPS = {
 UNARY_OPS = {ast.UAdd: operator.pos, ast.USub: operator.neg}
 
 
-def evaluate(expression: str) -> float:
+def evaluate(expression: str) -> int | float:
     """Safely evaluate an arithmetic expression such as '2 + 3 * (4 - 1)'."""
 
     def _eval(node):
@@ -39,7 +39,7 @@ def evaluate(expression: str) -> float:
     return _eval(ast.parse(expression, mode="eval").body)
 
 
-def format_result(value: float) -> str:
+def format_result(value: int | float) -> str:
     """Show whole numbers without '.0' and trim long floats."""
     if isinstance(value, float) and value.is_integer():
         value = int(value)
@@ -101,8 +101,6 @@ class Calculator(tk.Tk):
                 self.display.set("Erro")
         else:
             self.display.set(text + key)
-
-        return "break"  # stop the Entry from also inserting a newline on Enter
 
 
 def main() -> None:
