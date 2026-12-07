@@ -224,9 +224,12 @@ function setupUI() {
     requestAnimationFrame(loop);
   }
 
+  // Arrows start a fresh game and resume a paused one, but never leave the
+  // game-over screen: a key still held when the snake dies would otherwise
+  // start a new game before the player sees the score.
   function turn(dir) {
-    if (status === "ready" || status === "over") start();
-    if (status === "paused") start();
+    if (status === "over") return;
+    if (status !== "running") start();
     changeDirection(game, dir);
   }
 
@@ -236,12 +239,15 @@ function setupUI() {
   };
 
   document.addEventListener("keydown", (e) => {
+    // Leave browser shortcuts (Ctrl+R, Ctrl+D, ...) to the browser.
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     if (KEYS[key]) {
       e.preventDefault();
-      turn(KEYS[key]);
+      if (!e.repeat) turn(KEYS[key]);
     } else if (key === " ") {
       e.preventDefault();
+      if (e.repeat) return;
       if (status === "running") pause();
       else start();
     } else if (key === "r") {

@@ -16,7 +16,8 @@ There's one top-level folder per course section, named in Portuguese (kebab-case
 
 ## Working in this repo
 
-- There is no application code, build, lint or test setup yet. Expect the contents to grow lesson by lesson as exercises, experiments and notes. Once real code shows up, add its commands and structure here.
+- There is no build or lint setup. Each lesson exercise is self-contained in its own folder; add its run/test commands here as it lands.
+  - `modulo-01-.../aula-03-fundamentos`: a Snake game in plain HTML/CSS/JS. Open `index.html` in a browser (no server needed). The game logic in `main.js` is DOM-free and exported for Node; test it with `node test_snake.js`.
 - When a lesson exercise needs it, prefer explaining *why* Claude Code behaves a certain way (features, settings, hooks, skills, MCP, subagents) over just doing the task, since learning is the goal.
 - Environment: Windows 11. PowerShell is the primary shell, and Git Bash is also available.
 - Git: the repo is published at https://github.com/felipesebben/claude_code_class (public; `main` is the default branch). Claude may create branches and commit; do lesson work on a branch such as `modulo-01/aula-03-fundamentos`, then merge it into `main`. A local `.git/hooks/pre-commit` hook rejects commits made directly on `main`. Git doesn't version hooks, so a fresh clone won't have it.
