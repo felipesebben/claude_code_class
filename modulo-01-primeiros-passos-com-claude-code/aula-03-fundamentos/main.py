@@ -4,6 +4,7 @@ Run with:  python main.py
 """
 
 import ast
+import math
 import operator
 import tkinter as tk
 
@@ -24,19 +25,44 @@ def evaluate(expression: str) -> int | float:
     """Safely evaluate an arithmetic expression such as '2 + 3 * (4 - 1)'."""
 
     def _eval(node):
-        if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        # type() rather than isinstance(): bool is a subclass of int, so
+        # isinstance would let "True + 1" through.
+        if isinstance(node, ast.Constant) and type(node.value) in (int, float):
             return node.value
         if isinstance(node, ast.BinOp) and type(node.op) in BINARY_OPS:
             left, right = _eval(node.left), _eval(node.right)
-            if isinstance(node.op, ast.Pow) and abs(right) > 1000:
-                raise ValueError("Exponent too large")  # avoid freezing on 9^9^9
-            return BINARY_OPS[type(node.op)](left, right)
+            if isinstance(node.op, ast.Pow):
+                _check_power(left, right)
+            result = BINARY_OPS[type(node.op)](left, right)
+            if isinstance(result, complex):  # e.g. (0-8)^0.5
+                raise ValueError("Complex result")
+            return result
         if isinstance(node, ast.UnaryOp) and type(node.op) in UNARY_OPS:
             return UNARY_OPS[type(node.op)](_eval(node.operand))
         raise ValueError("Invalid expression")
 
     expression = expression.replace("×", "*").replace("÷", "/").replace("^", "**")
-    return _eval(ast.parse(expression, mode="eval").body)
+    result = _eval(ast.parse(expression, mode="eval").body)
+    if isinstance(result, float) and not math.isfinite(result):  # 1e309, 1e309*0
+        raise ValueError("Result too large")
+    return result
+
+
+MAX_EXPONENT = 1000
+MAX_RESULT_DIGITS = 1000
+
+
+def _check_power(base: int | float, exponent: int | float) -> None:
+    """Refuse powers whose result would freeze the app.
+
+    Bounding the exponent alone is not enough: ((9^999)^999)^999 uses only
+    small exponents but produces about a billion digits. So the size of the
+    result (exponent × digits of the base) is estimated before computing it.
+    """
+    if abs(exponent) > MAX_EXPONENT:
+        raise ValueError("Exponent too large")
+    if abs(base) > 1 and exponent > 0 and exponent * math.log10(abs(base)) > MAX_RESULT_DIGITS:
+        raise ValueError("Result too large")
 
 
 def format_result(value: int | float) -> str:
