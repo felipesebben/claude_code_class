@@ -96,9 +96,18 @@ function evaluate(expression) {
   return result;
 }
 
-/** Trim floating-point noise: 0.1 + 0.2 shows "0.3", not "0.30000000000000004". */
+/**
+ * Integers that a double holds exactly are shown in full (123456789012).
+ * Everything else is rounded to 12 significant digits, which trims
+ * floating-point noise: 0.1 + 0.2 shows "0.3", not "0.30000000000000004".
+ * Numbers too big for that keep scientific notation (2^60 shows
+ * "1.15292150461e+18"), so rounding never shows up as made-up digits.
+ */
 function formatResult(value) {
-  return String(Number(value.toPrecision(10)));
+  if (Number.isSafeInteger(value)) return String(value);
+  const rounded = value.toPrecision(12);
+  if (rounded.includes("e")) return rounded.replace(/\.?0+e/, "e");
+  return String(Number(rounded));
 }
 
 // ---------------------------------------------------------------------------
