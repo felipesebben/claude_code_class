@@ -18,4 +18,5 @@ There's one top-level folder per course section, named in Portuguese (kebab-case
 
 - There is no application code, build, lint or test setup yet. Expect the contents to grow lesson by lesson as exercises, experiments and notes. Once real code shows up, add its commands and structure here.
 - When a lesson exercise needs it, prefer explaining *why* Claude Code behaves a certain way (features, settings, hooks, skills, MCP, subagents) over just doing the task, since learning is the goal.
-- Environment: Windows 11. PowerShell is the primary shell, and Git Bash is also available. The folder is not a git repository yet.
+- Environment: Windows 11. PowerShell is the primary shell, and Git Bash is also available.
+- Git: the repo is published at https://github.com/felipesebben/claude_code_class (public; `main` is the default branch). Claude may create branches and commit; do lesson work on a branch such as `modulo-01/aula-03-fundamentos`, then merge it into `main`.
