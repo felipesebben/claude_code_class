@@ -1,0 +1,89 @@
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.bar {
+  height: 0.5rem;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.2s ease;
+}
+
+.question:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.statement {
+  margin: 0;
+  font-size: clamp(1.15rem, 4vw, 1.35rem);
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.answer {
+  min-height: 56px;
+  font-size: 1.05rem;
+}
+
+.chosen,
+.chosen:disabled {
+  opacity: 1;
+  outline: 3px solid var(--color-text);
+  outline-offset: 2px;
+}
+
+.right {
+  border-left: 6px solid var(--color-success);
+}
+
+.wrong {
+  border-left: 6px solid var(--color-danger);
+}
+
+.verdict {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.right .verdict {
+  color: var(--color-success);
+}
+
+.wrong .verdict {
+  color: var(--color-danger);
+}
+
+.truth,
+.explanation {
+  margin: 0;
+}
+
+.dialogTitle {
+  margin: 0;
+  font-size: 1.2rem;
+}

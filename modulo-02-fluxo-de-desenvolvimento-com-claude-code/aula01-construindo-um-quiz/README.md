@@ -2,7 +2,7 @@
 
 Quiz de verdadeiro ou falso sobre o Claude Code, em PT-BR. A especificação completa está em [`prd.md`](./prd.md).
 
-**Status:** Fase 1 (domínio e banco de perguntas) implementada; falta a revisão humana do `data/questions.json`. Próxima: Fase 2, app jogável local.
+**Status:** Fases 0 a 2 concluídas: o app roda inteiro em modo local (`VITE_DATA_SOURCE=local`). Próxima: Fase 3, Supabase.
 
 ## Requisitos
 
