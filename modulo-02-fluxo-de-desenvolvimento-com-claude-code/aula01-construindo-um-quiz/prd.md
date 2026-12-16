@@ -134,13 +134,13 @@ Início ──escolhe modo──▶ Pergunta 1..10 ─────────�
 - Progresso "Pergunta 3 de 10" com barra.
 - Selos do tema e do nível.
 - A afirmação em destaque.
-- Dois botões grandes: **Verdadeiro** e **Falso**. Atalhos de teclado: `V` e `F`.
+- Dois botões grandes: **Verdadeiro** e **Falso**. Atalhos de teclado: `V` e `F`, ativos só enquanto o foco está no cartão da pergunta (ver 10.1).
 - Depois de responder, os botões travam e aparece o feedback:
   - "Você acertou" / "Você errou", com ícone e cor (nunca só cor);
   - "A afirmação é **verdadeira**/**falsa**";
   - a explicação (1 a 3 frases);
   - o link "Ler na documentação ↗" (abre em nova aba);
-  - o botão **Próxima** (ou **Ver resultado** na 10ª pergunta). Atalho: `Enter`.
+  - o botão **Próxima** (ou **Ver resultado** na 10ª pergunta). Atalho: `Enter`, só quando o foco está no feedback ou no próprio botão; com o foco em outro link ou botão (ex.: "Ler na documentação"), o `Enter` faz só a ação daquele elemento.
 - Não dá para mudar a resposta nem pular a pergunta.
 - Sair no meio (voltar ao início) pede confirmação; a rodada fica como não finalizada.
 
@@ -292,6 +292,7 @@ Exemplos de formato e tom estão no Apêndice A.
 
 - WCAG 2.2 nível AA: contraste, foco visível, ordem de tabulação lógica.
 - Jogável só com teclado (`V`, `F`, `Enter`, `Tab`).
+- Atalhos de uma letra (`V`, `F`) atendem ao critério 2.1.4 (Character Key Shortcuts): funcionam só enquanto o foco está no cartão da pergunta, nunca de forma global, para que digitação ou entrada por voz não respondam por acidente.
 - Feedback anunciado em região `aria-live="polite"`. O foco vai para o feedback depois da resposta e para a nova afirmação ao avançar.
 - Acerto e erro indicados por texto + ícone, não só por cor.
 - Respeitar `prefers-reduced-motion`.
@@ -346,7 +347,7 @@ Exemplos de formato e tom estão no Apêndice A.
 | Backend | Supabase: Postgres, Auth anônima, funções RPC em SQL |
 | Cliente | `@supabase/supabase-js` |
 | Testes | Vitest, Testing Library, Playwright |
-| Qualidade | ESLint + Prettier |
+| Qualidade | oxlint (padrão do template Vite) + Prettier |
 | Runtime | Node.js LTS atual (≥ 22) |
 | Deploy | Vercel (front-end) e Supabase Cloud (dados) |
 
@@ -523,15 +524,15 @@ create table public.leaderboard (
 
 | Função | O que faz | Regras |
 |---|---|---|
-| `start_round(p_mode text)` | Sorteia as perguntas ativas do modo (7.3), cria a linha em `rounds` e retorna `{ round_id, questions: [{ id, level, topic, statement }] }` | Nunca retorna `answer` nem `explanation`. P1: no máximo 30 rodadas por hora por usuário |
-| `submit_answer(p_round_id uuid, p_question_id text, p_answer boolean)` | Grava em `answers` e retorna `{ correct, answer, explanation, source_url }` | A rodada é do `auth.uid()` e não está finalizada; a pergunta pertence à rodada; uma resposta por pergunta (repetição → erro) |
-| `finish_round(p_round_id uuid)` | Calcula `score`, define `finished_at` e retorna o resumo | Exige as 10 respostas; idempotente |
+| `start_round(p_mode text)` | Sorteia as perguntas ativas do modo (7.3), cria a linha em `rounds` e retorna `{ round_id, questions: [{ id, level, topic, statement }] }` | Nunca retorna `answer` nem `explanation`. Se não houver perguntas ativas suficientes para preencher a distribuição do modo, falha com erro claro em vez de criar uma rodada incompleta. P1: no máximo 30 rodadas por hora por usuário |
+| `submit_answer(p_round_id uuid, p_question_id text, p_answer boolean)` | Grava em `answers` e retorna `{ correct, answer, explanation, source_url }` | A rodada é do `auth.uid()` e não está finalizada; a pergunta pertence à rodada; uma resposta por pergunta. Idempotente: repetir a chamada para uma pergunta já respondida não grava nada e devolve o feedback da resposta registrada (a primeira resposta vale), para que uma resposta perdida na rede possa ser recuperada |
+| `finish_round(p_round_id uuid)` | Calcula `score`, define `finished_at` e retorna o resumo | Exige resposta para cada id de `rounds.question_ids`; idempotente |
 | `get_round(p_round_id uuid)` | Resumo de uma rodada finalizada, com explicações | Só do próprio usuário |
 | `get_history(p_limit int default 20)` | Rodadas finalizadas do usuário, mais recentes primeiro | Só do próprio usuário |
 | `publish_score(p_round_id uuid, p_nickname text)` | Upsert em `leaderboard` se a nota da rodada for maior que a atual; retorna `{ updated, best_score }` | Rodada finalizada e do usuário; apelido validado (regex + lista de bloqueio) |
 | `get_leaderboard(p_mode text, p_limit int default 20)` | Top N do modo: posição, apelido, nota, data e `is_me` | Nunca expõe `user_id` |
 
-- View `question_stats` (id, nível, tema, nº de respostas, % de acerto), **sem grant** para `anon` e `authenticated`: só o dono consulta, pelo SQL Editor do dashboard.
+- View `question_stats` (id, nível, tema, nº de respostas, % de acerto): só o dono consulta, pelo SQL Editor do dashboard. "Não dar grant" não basta: os privilégios padrão do Supabase concedem acesso a `anon` e `authenticated` em tudo o que é criado no schema `public`, e uma view roda com os direitos do dono, ignorando o RLS das tabelas. Por isso a view fica num schema que a API não expõe (ex.: `private`), com `security_invoker = true` e `revoke all ... from anon, authenticated` explícito.
 
 ### 11.6 Autenticação anônima
 
@@ -584,7 +585,7 @@ SUPABASE_SERVICE_ROLE_KEY=        # chave service_role/secret
 | `npm run dev` | Servidor de desenvolvimento |
 | `npm run build` | `tsc -b` + `vite build` |
 | `npm run preview` | Serve o build |
-| `npm run lint` | ESLint |
+| `npm run lint` | oxlint |
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm test` | Vitest (unidade, componentes e validação do banco) |
 | `npm run test:e2e` | Playwright contra o build com `VITE_DATA_SOURCE=local` |
@@ -601,7 +602,7 @@ SUPABASE_SERVICE_ROLE_KEY=        # chave service_role/secret
 - `scoring`: nota, placar por tema, lista de erros.
 - `nickname`: limites de tamanho, caracteres permitidos, lista de bloqueio.
 - Renderização de código entre crases (`InlineCode`).
-- `localRepository`: rodada completa; histórico e ranking no `localStorage`; recusa resposta repetida.
+- `localRepository`: rodada completa; histórico e ranking no `localStorage`; resposta repetida devolve o feedback da primeira sem alterá-la; rodada sem perguntas suficientes falha.
 
 ### 12.2 Validação do banco (Vitest, `npm run validate:questions`)
 
@@ -632,6 +633,9 @@ Checklist manual (P2: automatizar com pgTAP via `supabase test db`):
 - O retorno de `start_round` não contém `answer`.
 - `submit_answer` numa rodada de outro usuário falha.
 - `publish_score` com rodada não finalizada falha.
+- Com a chave anon, `GET /rest/v1/question_stats` (e a view em qualquer schema) volta erro, nunca dados.
+- Repetir `submit_answer` para a mesma pergunta devolve o mesmo feedback e não altera a resposta gravada.
+- `start_round` com perguntas ativas insuficientes falha com erro claro.
 
 ### 12.6 CI (P1)
 
@@ -645,7 +649,7 @@ Todo o trabalho acontece no branch da aula (`modulo-02/aula01-quiz`), com pelo m
 
 **Fase 0 — Scaffold (P0)**
 
-- Vite `react-ts`, ESLint, Prettier, Vitest + Testing Library, Playwright, React Router, a estrutura de pastas da 11.2, `.env.example`, `vercel.json`, README inicial.
+- Vite `react-ts`, oxlint, Prettier, Vitest + Testing Library, Playwright, React Router, a estrutura de pastas da 11.2, `.env.example`, `vercel.json`, README inicial.
 - Pronto quando: `npm run lint`, `npm run typecheck`, `npm test` e `npm run build` passam com uma tela inicial simples.
 
 **Fase 1 — Domínio e conteúdo (P0)**
