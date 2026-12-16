@@ -2,7 +2,7 @@
 
 Quiz de verdadeiro ou falso sobre o Claude Code, em PT-BR. A especificação completa está em [`prd.md`](./prd.md).
 
-**Status:** Fase 0 (scaffold) concluída. Próxima: Fase 1, domínio e banco de perguntas.
+**Status:** Fase 1 (domínio e banco de perguntas) implementada; falta a revisão humana do `data/questions.json`. Próxima: Fase 2, app jogável local.
 
 ## Requisitos
 
@@ -20,7 +20,8 @@ npm run preview       # serve o build
 npm run lint          # oxlint
 npm run typecheck     # tsc -b
 npm run format        # prettier --write
-npm test              # Vitest (unidade e componentes)
+npm test              # Vitest (unidade, componentes e validação do banco)
+npm run validate:questions  # só a validação do data/questions.json
 npm run test:e2e      # Playwright contra o build, com VITE_DATA_SOURCE=local
 ```
 

@@ -13,7 +13,8 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "validate:questions": "vitest run src/domain/questionBank.test.ts"
   },
   "dependencies": {
     "react": "^19.3.1",
