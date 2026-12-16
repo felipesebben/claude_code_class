@@ -713,6 +713,8 @@ Todo o trabalho acontece no branch da aula (`modulo-02/aula01-quiz`), com pelo m
 
 Exemplos para mostrar formato, tom e dificuldade. Podem ser aproveitados no banco, mas **cada um precisa ser conferido na fonte antes** (9.4, item 8): preencha `verifiedAt` e confirme que o link ainda leva à página certa.
 
+Todos foram conferidos em 2026-12-16 e entraram no banco, alguns com outro `id` ou com texto ajustado. A versão que vale é a de `data/questions.json`. A conferência corrigiu a explicação do plan mode: ele não é só de leitura, porque comandos de shell rodados durante o planejamento podem alterar arquivos.
+
 ```json
 [
   {
@@ -761,7 +763,7 @@ Exemplos para mostrar formato, tom e dificuldade. Podem ser aproveitados no banc
     "topic": "daily-use",
     "statement": "No plan mode, o Claude Code já vai editando os arquivos enquanto monta o plano.",
     "answer": false,
-    "explanation": "Plan mode é só de leitura e análise: ele investiga o código e propõe um plano; as edições só começam depois que você aprova.",
+    "explanation": "No plan mode ele pesquisa e escreve um plano. As edições pelas ferramentas de arquivo ficam bloqueadas até você aprovar, mas um comando de shell rodado durante o planejamento ainda pode alterar arquivos.",
     "sourceUrl": "https://code.claude.com/docs/en/common-workflows",
     "verifiedAt": "AAAA-MM-DD"
   },
