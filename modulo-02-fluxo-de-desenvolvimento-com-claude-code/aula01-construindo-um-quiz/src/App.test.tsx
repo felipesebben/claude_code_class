@@ -1,29 +1,26 @@
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { App } from './App'
-
-function renderAt(path: string) {
-  return render(
-    <MemoryRouter initialEntries={[path]}>
-      <App />
-    </MemoryRouter>,
-  )
-}
+import { renderApp } from './test/renderApp'
 
 describe('App', () => {
-  it('renders the home page at /', () => {
-    renderAt('/')
+  it('renders the home page with the four modes', () => {
+    renderApp('/')
     expect(screen.getByRole('heading', { level: 1, name: 'Quiz Claude Code' })).toBeInTheDocument()
+    for (const name of ['Iniciante', 'Intermediário', 'Avançado', 'Misto']) {
+      expect(screen.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute(
+        'href',
+        expect.stringMatching(/^\/quiz\//),
+      )
+    }
   })
 
   it('shows the non-affiliation notice in the footer', () => {
-    renderAt('/')
+    renderApp('/')
     expect(screen.getByRole('contentinfo')).toHaveTextContent(/sem afiliação com a Anthropic/)
   })
 
-  it('redirects unknown routes to the home page', () => {
-    renderAt('/nao-existe')
+  it('redirects unknown routes and modes to the home page', () => {
+    renderApp('/quiz/expert')
     expect(screen.getByRole('heading', { level: 1, name: 'Quiz Claude Code' })).toBeInTheDocument()
   })
 })
