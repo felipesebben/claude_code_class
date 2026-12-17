@@ -373,7 +373,7 @@ aula01-construindo-um-quiz/
 ├── scripts/
 │   └── seed-questions.ts        # valida o JSON e envia ao Supabase
 ├── supabase/
-│   ├── config.toml
+│   ├── config.jsonc             # gerado pela Supabase CLI (antes config.toml)
 │   └── migrations/
 │       └── <timestamp>_init.sql # tabelas, RLS, funções, view de estatísticas
 ├── src/
