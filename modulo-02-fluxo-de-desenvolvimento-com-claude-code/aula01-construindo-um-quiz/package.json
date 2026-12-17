@@ -17,7 +17,7 @@
     "validate:questions": "vitest run src/domain/questionBank.test.ts",
     "seed": "tsx scripts/seed-questions.ts",
     "check:supabase": "tsx scripts/check-supabase.ts",
-    "db:push": "supabase db push"
+    "db:push": "supabase db push --remote"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.1",
