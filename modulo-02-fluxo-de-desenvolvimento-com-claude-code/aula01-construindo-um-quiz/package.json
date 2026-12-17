@@ -14,9 +14,13 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "validate:questions": "vitest run src/domain/questionBank.test.ts"
+    "validate:questions": "vitest run src/domain/questionBank.test.ts",
+    "seed": "tsx scripts/seed-questions.ts",
+    "check:supabase": "tsx scripts/check-supabase.ts",
+    "db:push": "supabase db push"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router": "^7.18.7",
@@ -34,6 +38,8 @@
     "jsdom": "^29.1.1",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.3",
+    "supabase": "^3.6.0",
+    "tsx": "^4.23.16",
     "typescript": "~7.0.2",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
